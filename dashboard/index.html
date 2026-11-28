@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monitor cardíaco IoT — Painel MQTT</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:#141415;color:#ededed;font-family:'Inter',ui-sans-serif,system-ui,'Segoe UI',sans-serif;font-size:13px;line-height:1.4}
+  .mono{font-family:ui-monospace,'IBM Plex Mono',SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+
+  .app{height:100vh;display:flex;flex-direction:column;padding:12px 16px;gap:8px;max-width:1280px;margin:0 auto}
+
+  /* ---- Header ---- */
+  header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:8px;border-bottom:1px solid rgba(237,237,237,.08);flex-shrink:0}
+  .brand{display:flex;align-items:center;gap:10px}
+  .mark{width:24px;height:24px;flex:0 0 auto}
+  h1{font-size:15px;font-weight:600;margin:0;letter-spacing:-0.01em}
+  .sub{margin:1px 0 0;font-size:11px;color:#85858b}
+  .status{display:flex;align-items:center;gap:8px;font-size:11px;color:#a1a1a6}
+  .dot{width:7px;height:7px;border-radius:50%;background:#4cc38a;animation:live 2.4s ease-in-out infinite}
+  .dot.bad{background:#e5484d}
+  .dot.warn{background:#e8a33d}
+  @keyframes live{0%,100%{opacity:1}50%{opacity:.35}}
+  #rttHead{min-width:50px;text-align:right}
+
+  /* ---- Main grid ---- */
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:10px;flex:1;min-height:0}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+
+  /* ---- Cards ---- */
+  .card{background:#19191b;border:1px solid rgba(237,237,237,.08);border-radius:12px;padding:12px;display:flex;flex-direction:column;min-height:0}
+  .card h2{font-size:12px;font-weight:500;color:#a1a1a6;margin:0}
+  .card+.card{margin-top:8px}
+
+  /* ---- Chart card ---- */
+  .chart-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px;flex-shrink:0}
+  .meta{font-size:11px;color:#85858b;font-variant-numeric:tabular-nums}
+  canvas{display:block;width:100%;flex:1;min-height:120px;background:#0f0f10;border:1px solid rgba(237,237,237,.08);border-radius:8px}
+
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;flex-shrink:0}
+  .chip{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#a1a1a6;border:1px solid rgba(237,237,237,.08);border-radius:6px;padding:3px 8px}
+  .chip .cdot{width:5px;height:5px;border-radius:50%;background:#3f3f46}
+  .chip.on{color:#ededed;border-color:rgba(229,72,77,.4)}
+  .chip.on .cdot{background:#e5484d}
+  .chip.warn.on{border-color:rgba(232,163,61,.4)}
+  .chip.warn.on .cdot{background:#e8a33d}
+
+  .controls{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px;flex-shrink:0}
+  @media(max-width:560px){.controls{grid-template-columns:repeat(2,1fr)}}
+  button{font:inherit;font-size:12px;font-weight:500;color:#ededed;background:#232325;border:1px solid rgba(237,237,237,.08);border-radius:8px;height:30px;padding:0 10px;cursor:pointer;transition:background-color 160ms,border-color 160ms,color 160ms,transform 120ms;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+  button:hover{background:#2a2a2d;border-color:rgba(237,237,237,.16)}
+  button:active{transform:scale(.98)}
+  button:focus-visible{outline:2px solid #e8a33d;outline-offset:2px}
+  button.primary{background:#ededed;color:#141415;border-color:#ededed}
+  button.primary:hover{background:#fff}
+  button.danger:hover{border-color:rgba(229,72,77,.5);color:#f2a0a3}
+
+  /* ---- Sidebar ---- */
+  .side{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:hidden}
+
+  .bpm{display:flex;align-items:baseline;gap:4px;margin:4px 0 6px}
+  .bpm span:first-child{font-size:28px;font-weight:500;line-height:1;font-variant-numeric:tabular-nums;color:#e8a33d;transition:color 160ms}
+  .bpm span:first-child.bad{color:#e5484d}
+  .unit{font-size:11px;color:#85858b}
+
+  .rows{display:flex;flex-direction:column}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;font-size:12px;border-bottom:1px solid rgba(237,237,237,.06)}
+  .row:last-child{border-bottom:0}
+  .row span:first-child{color:#85858b}
+  .row span:last-child{color:#ededed;font-weight:500;text-align:right}
+  .val-bad{color:#e5484d}
+  .val-warn{color:#e8a33d}
+  .val-ok{color:#4cc38a}
+  .row .mono{font-size:11px}
+
+  .log{flex:1;min-height:60px;overflow-y:auto;font-family:ui-monospace,'IBM Plex Mono',Menlo,monospace;font-size:11px;line-height:1.5;color:#a1a1a6;background:#0f0f10;border:1px solid rgba(237,237,237,.08);border-radius:8px;padding:8px 10px}
+  .log div{white-space:pre-wrap;word-break:break-all}
+  .log .warn{color:#e8a33d}
+  .log .bad{color:#f2a0a3}
+  .log .sys{color:#71717a}
+
+  footer{font-size:11px;color:#71717a;text-align:center;flex-shrink:0}
+
+  .controls{grid-template-columns:repeat(6,1fr)}
+  @media(max-width:700px){.controls{grid-template-columns:repeat(3,1fr)}}
+  .cfg{display:flex;gap:6px;align-items:center;font-size:11px;color:#85858b;flex-wrap:wrap}
+  .cfg input{font:inherit;font-size:11px;background:#0f0f10;color:#ededed;border:1px solid rgba(237,237,237,.12);border-radius:6px;padding:4px 8px;min-width:230px}
+  .log .tx{color:#7cb7ff}
+  .log .rx{color:#a1a1a6}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand"><div>
+      <h1>Monitor cardíaco IoT</h1>
+      <p class="sub">ESP32 + AD8232 · MQTT (HiveMQ, WebSocket) · ODS 3</p>
+    </div></div>
+    <div class="status">
+      <span class="dot bad" id="dot"></span>
+      <span id="statusText">Desconectado do broker</span>
+    </div>
+  </header>
+
+  <div class="cfg">
+    Broker: <input id="cfgUrl" value="wss://broker.hivemq.com:8884/mqtt">
+    Tópico base: <input id="cfgBase" value="upm/ods3/ecg-monitor/">
+    <button id="btnConnect">Reconectar</button>
+  </div>
+
+  <main class="grid">
+    <section class="card">
+      <div class="chart-head">
+        <h2>Eletrocardiograma (amostras recebidas via MQTT)</h2>
+        <span class="meta">25 amostras/s · janela de 6 s</span>
+      </div>
+      <canvas id="ecg"></canvas>
+      <div class="chips">
+        <span class="chip" id="chipLed"><span class="cdot"></span>LED GPIO 22</span>
+        <span class="chip" id="chipBuzz"><span class="cdot"></span>Buzzer GPIO 23</span>
+        <span class="chip" id="chipLead"><span class="cdot"></span>Eletrodo solto</span>
+        <span class="chip" id="chipDev"><span class="cdot"></span>Dispositivo</span>
+      </div>
+      <div class="controls">
+        <button id="cSilenciar" class="primary">Silenciar</button>
+        <button id="cBuzOn" class="danger">Buzzer ON</button>
+        <button id="cBuzOff">Buzzer OFF</button>
+        <button id="cLedOn" class="danger">LED ON</button>
+        <button id="cLedOff">LED OFF</button>
+        <button id="cAuto">Automático</button>
+      </div>
+    </section>
+
+    <aside class="side">
+      <section class="card">
+        <h2>Paciente</h2>
+        <div class="bpm"><span id="bpm">--</span><span class="unit">bpm</span></div>
+        <div class="rows">
+          <div class="row"><span>Estado</span><span id="stEstado">--</span></div>
+          <div class="row"><span>Eletrodos</span><span id="stLead">--</span></div>
+          <div class="row"><span>Alarme</span><span id="stAlarm">--</span></div>
+          <div class="row"><span>ADC GPIO 34</span><span class="mono" id="stAdc">--</span></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Rede</h2>
+        <div class="rows">
+          <div class="row"><span>Dispositivo → painel</span><span class="mono" id="stLat">-- ms</span></div>
+          <div class="row"><span>Média (últimas 10)</span><span class="mono" id="stLatAvg">-- ms</span></div>
+          <div class="row"><span>Comando → ação</span><span class="mono" id="stAct">-- ms</span></div>
+          <div class="row"><span>Mensagens recebidas</span><span class="mono" id="stCount">0</span></div>
+        </div>
+      </section>
+
+      <section class="card log-card" style="flex:1;min-height:0">
+        <h2>Mensagens MQTT</h2>
+        <div class="log" id="log"></div>
+      </section>
+    </aside>
+  </main>
+  <footer>Painel assinante (subscriber) — dados reais recebidos do broker, sem simulação local</footer>
+</div>
+
+<script src="mqtt.min.js"></script>
+<script>
+(function(){
+  var el = function(id){ return document.getElementById(id); };
+  var client = null, base = '', count = 0;
+  var lat = [], samples = [], lastSampleT = 0, pending = [], lastAlarm = false;
+  var cmdSent = {};    // comando -> instante (ms epoch) do clique
+  var WIN = 6000, ACCENT = '#e8a33d', BAD = '#e5484d';
+
+  // ---------- Log ----------
+  function log(dir, topic, payload, cls){
+    var d = document.createElement('div');
+    d.className = (cls || '') + ' ' + dir.toLowerCase();
+    var t = new Date().toLocaleTimeString('pt-BR', {hour12:false});
+    var p = payload.length > 160 ? payload.slice(0,160) + '…' : payload;
+    d.textContent = '[' + t + '] ' + dir + ' ' + topic.replace(base,'') + ' ' + p;
+    var box = el('log'); box.appendChild(d);
+    while (box.children.length > 80) box.removeChild(box.firstChild);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  // ---------- Conexão ----------
+  function connect(){
+    if (client){ try{ client.end(true); }catch(e){} }
+    base = el('cfgBase').value.trim();
+    if (base && base.slice(-1) !== '/') base += '/';
+    setConn(false, 'Conectando…');
+    client = mqtt.connect(el('cfgUrl').value.trim(), { clientId: 'painel-' + Math.random().toString(16).slice(2,10), reconnectPeriod: 3000 });
+    client.on('connect', function(){
+      setConn(true, 'Conectado ao broker');
+      client.subscribe([base+'telemetria', base+'evento', base+'status', base+'ack'], { qos: 0 });
+      log('SYS', 'broker', 'conectado; assinando ' + base + '#', 'sys');
+    });
+    client.on('reconnect', function(){ setConn(false, 'Reconectando…'); });
+    client.on('close', function(){ setConn(false, 'Desconectado do broker'); });
+    client.on('error', function(e){ log('SYS', 'erro', String(e.message || e), 'bad'); });
+    client.on('message', onMessage);
+  }
+  function setConn(ok, txt){
+    el('dot').className = 'dot' + (ok ? '' : ' bad');
+    el('statusText').textContent = txt;
+  }
+  function send(cmd){
+    if (!client || !client.connected) return;
+    cmdSent[cmd] = Date.now();
+    client.publish(base + 'comando', cmd, { qos: 0 });
+    log('TX', 'comando', cmd, 'tx');
+  }
+
+  // ---------- Recepção ----------
+  function onMessage(topic, buf){
+    count++; el('stCount').textContent = count;
+    var s = buf.toString(), j = null;
+    try { j = JSON.parse(s); } catch(e){}
+    var name = topic.replace(base, '');
+    var cls = '';
+    if (name === 'telemetria' && j) { onTelemetry(j); cls = j.alarme ? 'warn' : ''; }
+    else if (name === 'evento' && j) { cls = (j.alerta === 'normalizado' || j.alerta === 'eletrodo_reconectado') ? 'sys' : 'bad'; onEvent(j); }
+    else if (name === 'status') { onStatus(s); cls = 'sys'; }
+    else if (name === 'ack' && j) { onAck(j); }
+    if (name === 'telemetria' && j) { log('RX', topic, '{"bpm":' + j.bpm + ',"estado":"' + j.estado + '","lead_ok":' + j.lead_ok + ',"adc":' + j.adc + ',"ecg":[…]}', cls); }
+    else log('RX', topic, s, cls);
+  }
+
+  function onTelemetry(j){
+    var bpm = el('bpm');
+    bpm.textContent = j.bpm > 0 ? j.bpm : '--';
+    bpm.className = j.alarme ? 'bad' : '';
+    var e = el('stEstado');
+    var nomes = { normal:'Normal', taquicardia:'Taquicardia', bradicardia:'Bradicardia', sem_sinal:'Sem sinal', eletrodo_solto:'Eletrodo solto' };
+    e.textContent = nomes[j.estado] || j.estado;
+    e.className = j.estado === 'normal' ? 'val-ok' : (j.estado === 'sem_sinal' ? '' : 'val-bad');
+    el('stLead').textContent = j.lead_ok ? 'Conectados' : 'Solto';
+    el('stLead').className = j.lead_ok ? '' : 'val-bad';
+    el('stAlarm').textContent = j.alarme ? 'Ativo' : 'Desligado';
+    el('stAlarm').className = j.alarme ? 'val-bad' : '';
+    el('stAdc').textContent = j.adc;
+    el('chipLed').className = 'chip' + (j.alarme ? ' on' : '');
+    el('chipBuzz').className = 'chip' + (j.alarme ? ' on' : '');
+    el('chipLead').className = 'chip' + (j.lead_ok ? '' : ' on');
+    if (j.ts_ms){
+      var ms = Date.now() - j.ts_ms;
+      lat.push(ms); if (lat.length > 10) lat.shift();
+      var avg = lat.reduce(function(a,b){return a+b;},0) / lat.length;
+      el('stLat').textContent = Math.round(ms) + ' ms';
+      el('stLatAvg').textContent = Math.round(avg) + ' ms';
+    }
+    if (j.ecg && j.ecg.length){ for (var i = 0; i < j.ecg.length; i++) pending.push(j.ecg[i]); }
+    if (j.alarme && !lastAlarm) beep();
+    lastAlarm = !!j.alarme;
+  }
+  function onEvent(j){ /* entra no log; telemetria já atualiza o painel */ }
+  function onStatus(s){
+    var on = s === 'online';
+    el('chipDev').className = 'chip' + (on ? '' : ' on');
+    el('chipDev').lastChild.nodeValue = 'Dispositivo ' + s;
+    if (!on) { el('stEstado').textContent = 'Offline'; }
+  }
+  function onAck(j){
+    var t0 = cmdSent[j.cmd];
+    if (t0 && j.ts_ms){ el('stAct').textContent = Math.round(j.ts_ms - t0) + ' ms'; delete cmdSent[j.cmd]; }
+  }
+
+  // ---------- Gráfico ----------
+  var cv = el('ecg'), ctx = cv.getContext('2d'), W = 600, H = 200;
+  function fit(){
+    var dpr = window.devicePixelRatio || 1, r = cv.getBoundingClientRect();
+    W = Math.max(240, Math.floor(r.width)); H = Math.max(120, Math.floor(r.height));
+    cv.width = Math.floor(W*dpr); cv.height = Math.floor(H*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  window.addEventListener('resize', fit);
+
+  function draw(now){
+    // consome as amostras recebidas a 25 Hz (suaviza o pacote de 1 s)
+    if (!lastSampleT) lastSampleT = now;
+    var backlog = pending.length;
+    var rate = backlog > 40 ? 40 : (backlog > 30 ? 30 : 25);   // acelera se acumular
+    while (pending.length && now - lastSampleT >= 1000 / rate){
+      samples.push({ t: lastSampleT += 1000 / rate, v: pending.shift() });
+    }
+    if (!pending.length && now - lastSampleT > 2000) lastSampleT = now;
+    var cut = now - WIN; while (samples.length && samples[0].t < cut) samples.shift();
+
+    ctx.fillStyle = '#0f0f10'; ctx.fillRect(0,0,W,H);
+    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(237,237,237,.05)';
+    for (var x=.5;x<W;x+=10){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+    for (var y=.5;y<H;y+=10){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+    ctx.strokeStyle = 'rgba(237,237,237,.1)';
+    for (var gx=.5;gx<W;gx+=50){ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,H);ctx.stroke();}
+    for (var gy=.5;gy<H;gy+=50){ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(W,gy);ctx.stroke();}
+
+    if (!samples.length){
+      ctx.fillStyle = '#71717a'; ctx.font = '12px system-ui'; ctx.fillText('Aguardando telemetria do ESP32…', 14, 22); return;
+    }
+    ctx.strokeStyle = lastAlarm ? BAD : ACCENT; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.beginPath();
+    for (var i=0;i<samples.length;i++){
+      var px = W - ((now - samples[i].t) / WIN) * W;
+      var py = H - 12 - (samples[i].v / 4095) * (H - 24);
+      if (i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+    }
+    ctx.stroke();
+  }
+  function loop(now){ draw(now); requestAnimationFrame(loop); }
+
+  // ---------- Som ----------
+  var actx = null;
+  function beep(){
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      var o = actx.createOscillator(), g = actx.createGain();
+      o.connect(g); g.connect(actx.destination); o.frequency.value = 880;
+      g.gain.setValueAtTime(.001, actx.currentTime); g.gain.exponentialRampToValueAtTime(.15, actx.currentTime+.01);
+      g.gain.exponentialRampToValueAtTime(.001, actx.currentTime+.35); o.start(); o.stop(actx.currentTime+.4);
+    } catch(e){}
+  }
+
+  // ---------- Eventos de UI ----------
+  el('btnConnect').onclick = connect;
+  el('cSilenciar').onclick = function(){ send('silenciar'); };
+  el('cBuzOn').onclick = function(){ send('buzzer_on'); };
+  el('cBuzOff').onclick = function(){ send('buzzer_off'); };
+  el('cLedOn').onclick = function(){ send('led_on'); };
+  el('cLedOff').onclick = function(){ send('led_off'); };
+  el('cAuto').onclick = function(){ send('auto'); };
+
+  var q = new URLSearchParams(location.search);
+  if (q.get('broker')) el('cfgUrl').value = q.get('broker');
+  if (q.get('base')) el('cfgBase').value = q.get('base');
+
+  fit(); connect(); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

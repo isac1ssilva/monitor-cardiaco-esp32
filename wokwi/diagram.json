@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "author": "Wagner Araujo Marcelino Junior e Isac Santana Silva",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-potentiometer", "id": "pot", "top": -125, "left": 150, "attrs": {} },
+    { "type": "wokwi-slide-switch", "id": "swp", "top": -60, "left": 290, "attrs": {} },
+    { "type": "wokwi-slide-switch", "id": "swn", "top": 0, "left": 290, "attrs": {} },
+    { "type": "wokwi-buzzer", "id": "buzzer", "top": 70, "left": 300, "attrs": { "volume": "0.1" } },
+    { "type": "wokwi-led", "id": "led", "top": 150, "left": 300, "attrs": { "color": "red" } },
+    { "type": "wokwi-resistor", "id": "r1", "top": 195, "left": 260, "rotate": 90, "attrs": { "value": "220" } },
+    { "type": "wokwi-pushbutton", "id": "btn", "top": 230, "left": 150, "attrs": { "color": "green" } }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+
+    [ "pot:VCC", "esp:3V3", "red", [] ],
+    [ "pot:GND", "esp:GND.2", "black", [] ],
+    [ "pot:SIG", "esp:35", "green", [] ],
+
+    [ "swp:3", "esp:3V3", "red", [] ],
+    [ "swp:2", "esp:26", "yellow", [] ],
+    [ "swn:3", "esp:3V3", "red", [] ],
+    [ "swn:2", "esp:27", "blue", [] ],
+
+    [ "buzzer:1", "esp:23", "orange", [] ],
+    [ "buzzer:2", "esp:GND.2", "black", [] ],
+
+    [ "led:A", "r1:1", "red", [] ],
+    [ "r1:2", "esp:22", "red", [] ],
+    [ "led:C", "esp:GND.2", "black", [] ],
+
+    [ "btn:1.l", "esp:5", "purple", [] ],
+    [ "btn:2.l", "esp:GND.2", "black", [] ]
+  ],
+  "dependencies": {}
+}

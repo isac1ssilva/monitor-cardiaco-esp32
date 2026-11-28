@@ -1,0 +1,83 @@
+{
+  "medicoes": [
+    {
+      "num": 1,
+      "dispositivo": "Sensor AD8232",
+      "tempo_ms": 386.0,
+      "rtt_ms": null
+    },
+    {
+      "num": 2,
+      "dispositivo": "Sensor AD8232",
+      "tempo_ms": 236.3,
+      "rtt_ms": null
+    },
+    {
+      "num": 3,
+      "dispositivo": "Sensor AD8232",
+      "tempo_ms": 361.3,
+      "rtt_ms": null
+    },
+    {
+      "num": 4,
+      "dispositivo": "Sensor AD8232",
+      "tempo_ms": 313.3,
+      "rtt_ms": null
+    },
+    {
+      "num": 1,
+      "dispositivo": "Atuador buzzer",
+      "tempo_ms": 331.2,
+      "rtt_ms": 943.8
+    },
+    {
+      "num": 2,
+      "dispositivo": "Atuador buzzer",
+      "tempo_ms": 589.7,
+      "rtt_ms": 954.2
+    },
+    {
+      "num": 3,
+      "dispositivo": "Atuador buzzer",
+      "tempo_ms": 326.4,
+      "rtt_ms": 773.1
+    },
+    {
+      "num": 4,
+      "dispositivo": "Atuador buzzer",
+      "tempo_ms": 372.6,
+      "rtt_ms": 824.1
+    },
+    {
+      "num": 1,
+      "dispositivo": "Atuador LED",
+      "tempo_ms": 289.7,
+      "rtt_ms": 685.7
+    },
+    {
+      "num": 2,
+      "dispositivo": "Atuador LED",
+      "tempo_ms": 382.5,
+      "rtt_ms": 707.7
+    },
+    {
+      "num": 3,
+      "dispositivo": "Atuador LED",
+      "tempo_ms": 345.3,
+      "rtt_ms": 686.7
+    },
+    {
+      "num": 4,
+      "dispositivo": "Atuador LED",
+      "tempo_ms": 248.2,
+      "rtt_ms": 673.7
+    }
+  ],
+  "medias_ms": {
+    "Sensor AD8232": 324.2,
+    "Atuador buzzer": 405.0,
+    "Atuador LED": 316.4
+  },
+  "broker": "broker.hivemq.com:1883",
+  "gerado_em": "2026-11-25 19:50:33"
+}

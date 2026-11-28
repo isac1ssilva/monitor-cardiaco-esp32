@@ -1,0 +1,13 @@
+num,dispositivo,tempo_ms,rtt_ms
+1,Sensor AD8232,386.0,
+2,Sensor AD8232,236.3,
+3,Sensor AD8232,361.3,
+4,Sensor AD8232,313.3,
+1,Atuador buzzer,331.2,943.8
+2,Atuador buzzer,589.7,954.2
+3,Atuador buzzer,326.4,773.1
+4,Atuador buzzer,372.6,824.1
+1,Atuador LED,289.7,685.7
+2,Atuador LED,382.5,707.7
+3,Atuador LED,345.3,686.7
+4,Atuador LED,248.2,673.7
